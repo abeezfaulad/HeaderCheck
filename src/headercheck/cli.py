@@ -62,7 +62,10 @@ def _validate_url(value: Any, field: str) -> tuple[str, str, bool]:
         raise ValueError(f"{field} is not a valid absolute HTTP(S) URL") from exc
     if parsed.scheme.lower() not in {"http", "https"} or not hostname or parsed.username or parsed.password:
         raise ValueError(f"{field} must be an absolute HTTP(S) URL without user information")
-    return url, hostname.encode("idna").decode("ascii").lower(), parsed.scheme.lower() == "https"
+    # Query strings and fragments can contain bearer tokens or user data; they are
+    # irrelevant to header policy and must not be copied into findings or reports.
+    safe_url = parsed._replace(query="", fragment="").geturl()
+    return safe_url, hostname.encode("idna").decode("ascii").lower(), parsed.scheme.lower() == "https"
 
 
 def _collect_headers(raw: Any, index: int) -> dict[str, list[str]]:
