@@ -98,3 +98,19 @@ def test_absolute_url_with_userinfo_is_rejected():
 def test_input_must_contain_response_array():
     with pytest.raises(ValueError, match="non-empty array"):
         analyze({"responses": []})
+
+
+def test_query_and_fragment_are_removed_from_findings_and_output():
+    report = analyze({
+        "responses": [
+            response(
+                "https://portal.example.test/login?access_token=secret-value&session_id=private-value#section"
+            )
+        ]
+    })
+    serialized = str(report)
+    assert "secret-value" not in serialized
+    assert "private-value" not in serialized
+    assert "access_token" not in serialized
+    assert report["assets"][0]["url"] == "https://portal.example.test/login"
+    assert all("?" not in finding["target"] for finding in report["findings"])
